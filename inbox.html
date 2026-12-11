@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<title>고객 정보 접수함</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--navy:#133A4F;--navy2:#0B6189;--blue:#006B96;--sky:#3FB4E8;--soft:#E3F0F5;--bg:#F5F4F4;--line:#DEDBDC;--text:#2F2E31;--muted:#67656A;
+--warn:#B54708;--warnbg:#FDEDE3;--ok:#1E6B5F;--okbg:#E3F0ED;--note:#FFFBEA;--noteline:#F3E3A3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hd{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:16px 16px 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.hd small{display:block;color:#A8DDF3;font-size:12px;font-weight:700}
+.hd b{font-size:19px}
+.hd button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:9px;padding:7px 11px;font:inherit;font-size:13px;font-weight:700}
+.tabs{display:flex;gap:8px;padding:10px 14px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--text)}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tabs span{font-weight:500;opacity:.8;margin-left:4px}
+.list{padding:12px 14px 30px;display:flex;flex-direction:column;gap:12px}
+.it{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;flex-direction:column;gap:9px}
+.it.fresh{border-color:var(--blue);box-shadow:0 0 0 2px var(--soft)}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.r b{font-size:17px;color:var(--navy)}
+.meta{font-size:12.5px;color:var(--muted)}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.p-new{background:var(--warnbg);color:var(--warn)}.p-ok{background:var(--okbg);color:var(--ok)}.p-sync{background:var(--soft);color:var(--blue)}
+.txt{background:var(--note);border:1px solid var(--noteline);border-radius:10px;padding:10px 11px;white-space:pre-wrap;font-size:13.5px;line-height:1.6;-webkit-user-select:text;user-select:text}
+.btns{display:flex;gap:8px}
+.btns button{flex:1;border-radius:11px;padding:12px 0;font:inherit;font-weight:800;font-size:15px;border:1px solid var(--line);background:#fff;color:var(--text)}
+.btns .pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btns .doneon{background:var(--okbg);color:var(--ok);border-color:var(--okbg)}
+.tip{font-size:12.5px;color:var(--muted)}
+.btns .del{flex:0 0 60px;color:#C0362C;background:#FCE8E6;border-color:#FCE8E6}
+.bulk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px 0;font-size:12.5px;color:var(--muted)}
+.bulk button{font:inherit;font-size:13px;font-weight:700;color:#C0362C;background:#fff;border:1px solid var(--line);border-radius:9px;padding:6px 10px;white-space:nowrap}
+.it.gone{opacity:0;transform:translateX(30px);transition:opacity .25s,transform .25s}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+.sheet h3{margin:0;font-size:17px}
+.sheet p{margin:0;font-size:13.5px;color:var(--muted)}
+.sheet ul{margin:0;padding-left:18px;font-size:13.5px;max-height:40vh;overflow:auto}
+.sheet .btns .del{flex:1}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+textarea.cp{position:fixed;top:-1000px;left:0;opacity:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><div><small>김영윤 지점장 전용</small><b>고객 정보 접수함</b></div><button type="button" id="reload">새로고침</button></div>
+  <div class="tabs"><button type="button" class="on" data-tab="todo">전달 전<span id="cTodo"></span></button><button type="button" data-tab="done">전달 완료<span id="cDone"></span></button></div>
+  <div id="bulkWrap"></div>
+  <div class="list" id="list"></div>
+</div>
+<div id="overlay"></div>
+<div class="toast" id="toast"></div>
+<script>
+var API = "https://script.google.com/macros/s/AKfycbzYKViNK2JnU5sHWad0RAabIvU1mrpGX--TAUJtpqPUOLWsLSeTWQQU82lM2x9GYozD/exec";
+var KEY = (location.hash.match(/k=([^&]+)/) || [])[1]; KEY = KEY ? decodeURIComponent(KEY) : '';
+if (KEY) { try { localStorage.setItem('inboxK', KEY); } catch(e){} } else { try { KEY = localStorage.getItem('inboxK') || ''; } catch(e){} }
+var ITEMS = [];
+function call(d){ d.k=KEY; return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(r){ if(!r||!r.ok) throw new Error((r&&r.error)||''); return r; }); }
+var tab = 'todo';
+function $(s){return document.querySelector(s)}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1800)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ago(at){ return at || ''; }
+function render(){
+  var todo=ITEMS.filter(function(x){return !x.done}), done=ITEMS.filter(function(x){return x.done});
+  $('#cTodo').textContent=' '+todo.length; $('#cDone').textContent=' '+done.length;
+  var arr = tab==='todo'?todo:done, L=$('#list');
+  var canDel = done.filter(function(x){return x.synced});
+  $('#bulkWrap').innerHTML = (tab==='done' && canDel.length) ? '<div class="bulk"><span>맥에 보관된 고객만 지울 수 있어요</span><button type="button" id="bulk">전달 완료 모두 삭제</button></div>' : '';
+  if(!arr.length){ L.innerHTML='<div class="empty">'+(tab==='todo'?'전달할 고객이 없습니다.':'아직 전달 완료한 고객이 없습니다.')+'</div>'; return; }
+  L.innerHTML = arr.map(function(x,i){
+    var pill = x.done ? '<span class="pill p-ok">전달 완료 '+esc(x.done)+'</span>'
+      : (x.synced ? '<span class="pill p-sync">맥에 보관됨</span>' : '<span class="pill p-new">새로 옴</span>');
+    var meta=[x.interests&&('관심: '+x.interests), x.callTime&&(x.callTime+' 통화 희망'), x.carExpiry&&('자동차보험 만기 '+x.carExpiry)].filter(Boolean).join(' · ');
+    return '<div class="it'+(!x.synced&&!x.done?' fresh':'')+'" data-id="'+esc(x.id)+'">'+
+      '<div class="r"><b>'+esc(x.name)+'님</b>'+pill+'</div>'+
+      '<div class="meta">'+esc(x.at)+(meta?' · '+esc(meta):'')+'</div>'+
+      '<div class="txt">'+esc(x.text)+'</div>'+
+      (x.rrnHidden?'<div class="tip">접수 7일이 지나 여기서는 주민번호가 가려졌습니다. 폰이나 맥 Numbers 「보험사 전달」 탭에서 전체 문구를 복사하세요.</div>':'')+
+      '<div class="btns"><button type="button" class="pri" data-copy>📋 복사</button>'+
+      '<button type="button" class="'+(x.done?'doneon':'')+'" data-done>'+(x.done?'전달 취소':'전달 완료')+'</button>'+
+      (x.done&&x.synced?'<button type="button" class="del" data-del aria-label="삭제">🗑</button>':'')+'</div></div>';
+  }).join('');
+}
+function copyText(t){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(t).catch(function(){ return legacy(t); });
+  }
+  return legacy(t);
+}
+function legacy(t){
+  return new Promise(function(res,rej){
+    var a=document.createElement('textarea'); a.className='cp'; a.value=t; a.setAttribute('readonly','');
+    document.body.appendChild(a); a.focus(); a.select(); a.setSelectionRange(0,t.length);
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    a.remove(); ok?res():rej();
+  });
+}
+$('#list').addEventListener('click',function(e){
+  var card=e.target.closest('.it'); if(!card) return;
+  var item=ITEMS.filter(function(x){return x.id===card.dataset.id})[0]; if(!item) return;
+  if(e.target.closest('[data-copy]')){
+    copyText(item.text).then(function(){ toast('복사했어요. 카톡에 붙여넣으세요'); })
+      .catch(function(){ var r=document.createRange(); r.selectNodeContents(card.querySelector('.txt')); var s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('글자를 길게 눌러 복사하세요'); });
+  }
+  if(e.target.closest('[data-done]')){
+    var b=e.target.closest('[data-done]'); var want=!item.done; b.disabled=true;
+    call({action:'inboxdone',id:item.id,done:want}).then(function(){
+      item.done = want ? '방금' : ''; render(); toast(want?'전달 완료로 옮겼어요':'전달 전으로 되돌렸어요');
+    }).catch(function(){ b.disabled=false; toast('저장하지 못했어요. 다시 눌러주세요'); });
+  }
+});
+function ask(title,body,onYes){
+  var o=$('#overlay');
+  o.innerHTML='<div class="sheet-bg"><div class="sheet"><h3>'+title+'</h3>'+body+
+    '<div class="btns"><button type="button" data-no>취소</button><button type="button" class="del" data-yes>삭제</button></div></div></div>';
+  o.querySelector('[data-no]').onclick=function(){o.innerHTML=''};
+  o.querySelector('.sheet-bg').onclick=function(e){if(e.target===this)o.innerHTML=''};
+  o.querySelector('[data-yes]').onclick=function(){o.innerHTML='';onYes()};
+}
+function removeItems(list, done){
+  var ids=list.map(function(x){return x.id});
+  call({action:'inboxdel',ids:ids}).then(function(r){ var gone=r.gone||[];
+    ITEMS=ITEMS.filter(function(x){return gone.indexOf(String(x.id))<0}); render();
+    toast(gone.length===1 ? list[0].name+'님을 접수함에서 지웠어요' : gone.length+'명을 접수함에서 지웠어요');
+    if(done) done();
+  }).catch(function(){ toast('지우지 못했어요. 다시 눌러주세요'); render(); });
+}
+$('#list').addEventListener('click',function(e){
+  var b=e.target.closest('[data-del]'); if(!b) return;
+  var card=b.closest('.it'), item=ITEMS.filter(function(x){return x.id===card.dataset.id})[0]; if(!item) return;
+  ask(esc(item.name)+'님 접수 내용을 지울까요?','<p>접수함에서만 지워지고, 맥 Numbers에는 그대로 남아요. 지운 뒤에는 되돌릴 수 없어요.</p>',function(){
+    card.classList.add('gone'); removeItems([item]);
+  });
+});
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#bulk')) return;
+  var list=ITEMS.filter(function(x){return x.done&&x.synced}); if(!list.length) return;
+  ask('전달 완료 '+list.length+'명을 모두 지울까요?','<ul>'+list.map(function(x){return '<li>'+esc(x.name)+'님</li>'}).join('')+'</ul><p>맥 Numbers에는 그대로 남아요. 지운 뒤에는 되돌릴 수 없어요.</p>',function(){ removeItems(list); });
+});
+document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click',function(){
+  tab=b.dataset.tab; document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)}); render(); window.scrollTo(0,0);
+}); });
+$('#reload').addEventListener('click',function(){
+  var b=$('#reload'); b.disabled=true; b.textContent='불러오는 중…';
+  load().then(function(){ b.disabled=false; b.textContent='새로고침'; toast('최신 목록이에요'); })
+    .catch(function(){ b.disabled=false; b.textContent='새로고침'; toast('불러오지 못했어요'); });
+});
+function load(){ return call({action:'inboxget'}).then(function(r){ ITEMS=r.items||[]; render(); }); }
+if(!KEY){ $('#list').innerHTML='<div class="empty">주소를 다시 확인해 주세요.</div>'; }
+else { $('#list').innerHTML='<div class="empty">불러오는 중…</div>';
+  load().catch(function(x){ $('#list').innerHTML='<div class="empty">'+(x&&x.message==='unauthorized'?'주소를 다시 확인해 주세요.':'불러오지 못했어요. 새로고침을 눌러주세요.')+'</div>'; }); }
+</script>
+</body></html>
